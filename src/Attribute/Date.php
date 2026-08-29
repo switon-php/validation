@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Switon\Validating\Attribute;
 
 use Attribute;
+use ReflectionNamedType;
 use ReflectionProperty;
 use Switon\Validating\AbstractConstraint;
 use Switon\Validating\Validation;
@@ -21,7 +22,9 @@ use function strtotime;
 /**
  * Validation constraint attribute for date parsing and normalization.
  *
- * Use when a field must be a valid date and should be normalized to the declared property type.
+ * Accepts numeric timestamps and strings parsed by strtotime(), including relative dates and calendar overflow.
+ * Guidance: The format controls string output. Combine Regex with Date when the input syntax must be restricted.
+ * Date itself does not reject calendar overflow after strtotime() normalizes it.
  *
  * @see \Switon\Validating\AbstractConstraint
  * @see \Switon\Validating\Validation
@@ -95,6 +98,7 @@ class Date extends AbstractConstraint
         }
 
         $rProperty = new ReflectionProperty($validation->source, $validation->field);
-        return $rProperty->getType()?->getName();
+        $type = $rProperty->getType();
+        return $type instanceof ReflectionNamedType ? $type->getName() : null;
     }
 }

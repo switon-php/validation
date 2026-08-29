@@ -49,21 +49,15 @@ class ConstantValue extends AbstractConstraint
         }
 
         $prefix = strtoupper($this->prefix ?? $validation->field) . '_';
-        $matched = false;
 
         foreach ($rClass->getConstants() as $name => $value) {
             if (!str_starts_with($name, $prefix)) {
                 continue;
             }
 
-            $matched = true;
             if ($value === $validation->value) {
                 return true;
             }
-        }
-
-        if (!$matched) {
-            return false;
         }
 
         return false;

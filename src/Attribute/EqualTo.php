@@ -9,7 +9,6 @@ use Switon\Validating\AbstractConstraint;
 use Switon\Validating\Validation;
 
 use function is_array;
-use function is_object;
 
 /**
  * Validation constraint attribute for cross-field equality checks.
@@ -43,7 +42,8 @@ class EqualTo extends AbstractConstraint
     /**
      * Validate that value equals another field's value.
      *
-     * Supports both array and object sources. Uses strict comparison (===).
+     * Compare strictly against the session source. In validate(), arrays retain
+     * original values while objects reflect earlier successful field updates.
      *
      * @param Validation $validation Validation context
      *
@@ -52,21 +52,10 @@ class EqualTo extends AbstractConstraint
     public function validate(Validation $validation): bool
     {
         $source = $validation->source;
-        $otherValue = null;
+        $otherValue = is_array($source)
+            ? ($source[$this->otherField] ?? null)
+            : ($source->{$this->otherField} ?? null);
 
-        // Extract other field value from source
-        if (is_array($source)) {
-            $otherValue = $source[$this->otherField] ?? null;
-        } elseif (is_object($source)) {
-            // For objects, access public properties directly
-            // This works for request body objects which have public properties
-            if (property_exists($source, $this->otherField)) {
-                $otherValue = $source->{$this->otherField};
-            }
-        }
-
-        // Strict comparison for type safety
         return $validation->value === $otherValue;
     }
-
 }
