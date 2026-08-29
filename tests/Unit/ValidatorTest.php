@@ -8,6 +8,7 @@ use Switon\Core\Filesystem;
 use Switon\Core\FilesystemInterface;
 use Switon\Core\LocaleInterface;
 use Switon\Core\TranslatorInterface;
+use Switon\Validating\Attribute as Rule;
 use Switon\Validating\Attribute\Defaults;
 use Switon\Validating\Attribute\Email;
 use Switon\Validating\Attribute\EqualTo;
@@ -44,6 +45,102 @@ class ValidatorTest extends TestCase
         $result = $this->validator->validate(['testField' => 'testValue'], ['testField' => [$constraint]]);
 
         $this->assertSame(['testField' => 'testValue'], $result);
+    }
+
+    public function testInvalidInputShapesProduceFieldErrorsInOnePass(): void
+    {
+        $rules = [
+            'name' => new Rule\Trim(),
+            'code' => new Rule\Length(4),
+            'prefix' => new Rule\StartsWith('a'),
+            'account' => new Rule\Account(),
+            'tag' => new Rule\Lowercase(),
+            'age' => new Rule\Min(1),
+            'limit' => new Rule\Max(10),
+            'score' => new Rule\Range(0, 10),
+            'pin' => new Rule\Digit(),
+            'site' => new Rule\Url(),
+            'host' => new Rule\Ip(),
+        ];
+        try {
+            $this->validator->validate([
+                'code' => [], 'prefix' => false, 'account' => [], 'tag' => 1,
+                'age' => 'abc', 'limit' => null, 'score' => true, 'pin' => "123\n",
+                'site' => ['https://example.com'], 'host' => 123,
+            ], $rules);
+            $this->fail('Expected invalid fields');
+        } catch (ValidateFailedException $e) {
+            $this->assertSame(array_keys($rules), array_keys($e->getErrors()));
+            $this->assertSame('The code must be exactly 4 characters long.', $e->getErrors()['code']);
+            $this->assertSame('The name must be text.', $e->getErrors()['name']);
+        }
+    }
+
+    public function testLocaleWithoutDefaultFallsBackToMessageKey(): void
+    {
+        $validator = $this->makeValidatorWithLocaleResources([
+            'en' => [Required::class => 'The {field} is required.'],
+        ]);
+
+        $this->assertSame(Rule\Trim::class, $validator->formatMessage(Rule\Trim::class));
+    }
+
+    public function testUnsupportedTypeNamesDoNotDispatchToInternalHelpers(): void
+    {
+        $session = $this->validator->beginValidate([]);
+        $session->value = 'test';
+        foreach (['', 'enum', 'Enum'] as $type) {
+            $this->assertFalse((new Rule\Type($type))->validate($session));
+        }
+    }
+
+    public function testEqualToCanReadAnUninitializedPeerAsMissing(): void
+    {
+        $source = new class () {
+            public string $password;
+            public string $confirmation = 'abc';
+        };
+
+        $this->expectException(ValidateFailedException::class);
+        $this->validator->validate($source, ['confirmation' => new EqualTo('password')]);
+    }
+
+    public function testIntegerConversionPreservesBoundariesAndRejectsOverflow(): void
+    {
+        $type = new Rule\Type('int');
+        foreach ([(string)PHP_INT_MIN, (string)PHP_INT_MAX, '+00042', '-000', '0001'] as $raw) {
+            $result = $this->validator->validate(['id' => $raw], ['id' => $type]);
+            $this->assertSame((int)$raw, $result['id']);
+        }
+
+        $values = ['large' => PHP_INT_MAX . '0', 'small' => PHP_INT_MIN . '0', 'newline' => "42\n"];
+        try {
+            $this->validator->validate($values, array_fill_keys(array_keys($values), $type));
+            $this->fail('Expected invalid integers');
+        } catch (ValidateFailedException $e) {
+            $this->assertSame(array_keys($values), array_keys($e->getErrors()));
+        }
+    }
+
+    public function testDateLeavesUnionTypedPropertyUnconverted(): void
+    {
+        $source = new class () {
+            public int|string $day = '2025-01-01';
+        };
+        $this->validator->validate($source, ['day' => new Rule\Date()]);
+        $this->assertSame('2025-01-01', $source->day);
+    }
+
+    public function testTemplateFilenameSupportsAnUnderscoreRegion(): void
+    {
+        $locale = $this->createStub(LocaleInterface::class);
+        $locale->method('get')->willReturn('en-GB');
+        $this->container->replace(LocaleInterface::class, $locale);
+        $validator = $this->makeValidatorWithLocaleResources([
+            'en' => ['default' => 'fallback'],
+            'en_GB' => ['default' => 'regional'],
+        ]);
+        $this->assertSame('regional', $validator->formatMessage(Required::class));
     }
 
     public function testValidateValueWithoutConstraintsReturnsOriginalValue(): void

@@ -1,0 +1,7 @@
+parameters:
+    ignoreErrors:
+        # Static factories use late static binding by design.
+        -
+            identifier: new.static
+            path: src/Exception/ValidateFailedException.php
+            count: 1

@@ -4,36 +4,53 @@ declare(strict_types=1);
 
 namespace Switon\Validating;
 
+use Switon\Core\Attribute\AiEntry;
+
 /**
  * Defines the validation contract for values and field sets.
  *
  * Use when application or framework code must validate field sets or open manual validation sessions.
  *
- * Road-signs:
- * - validate(): caller-facing entrypoint for field maps
- * - beginValidate() / endValidate(): framework-internal session boundary
- * - formatMessage(): message-template rendering
+ * Rules run in order. Read normalized values from the result of `validate()`.
+ * For partial array updates, pass `array_intersect_key($constraints, $source)`.
+ * `ValidateFailedException::getErrors()` returns one message per failed field.
+ * `beginValidate()` and `endValidate()` delimit internal validation sessions.
  *
+ * Road-signs:
+ * - built-in validation rules: Switon\Validating\Attribute
+ * - typed input binding: InputBinder
+ * - entity save validation: AbstractEntityManager
+ * - custom rules: ConstraintInterface
+ * - field errors: ValidateFailedException::getErrors()
+ *
+ * @see \Switon\Validating\Exception\ValidateFailedException::getErrors()
  * @see \Switon\Validating\Validator
  * @see \Switon\Validating\ValidatorInterface::beginValidate()
  * @see \Switon\Validating\ValidatorInterface::endValidate()
  * @see \Switon\Validating\Validation
  * @see \Switon\Validating\Validation::validate()
  * @see \Switon\Validating\ConstraintInterface
+ * @see \Switon\Validating\Attribute\Required
+ * @see \Switon\Validating\Attribute\Length
+ * @see \Switon\Validating\Attribute\Range
+ * @see \Switon\Validating\Attribute\Date
+ * @see \Switon\Validating\Attribute\In
+ * @see \Switon\Validating\Attribute\Email
  * @see \Switon\Validating\Attribute\ArrayOf Array element typing for typed-input binding
  * @see \Switon\Validating\Exception\ValidateFailedException
  * @see \Switon\Validating\Exception\ValidateFailedException::raiseForValidationFailed()
- * @see \Switon\Http\RequestBodyResolver::resolve() Main consumer: typed-input population + attribute-driven validation
+ * @see \Switon\Binding\InputBinder::bind() Main consumer: typed-input population + attribute-driven validation
  * @see \Switon\Orm\AbstractEntityManager Entity save validation
  */
+#[AiEntry('validation', 'validator', 'rules', 'constraints')]
 interface ValidatorInterface
 {
     /**
-     * Validate selected fields on `$source` (progressive).
+     * Check every field in the constraint map. A missing field starts as null.
      *
      * Unconstrained fields are returned unchanged. Constrained fields are checked
      * (and may be normalized). Array sources yield arrays; object sources are updated
-     * in place and returned as the same instance.
+     * in place and returned as the same instance. Successful writes remain if another field fails.
      *
      * Missing constrained fields are not injected unless a constraint sets a value
      * (e.g. {@see \Switon\Validating\Attribute\Defaults}).

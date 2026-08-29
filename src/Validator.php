@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Switon\Validating;
 
-use RuntimeException;
 use Switon\Core\Attribute\Autowired;
 use Switon\Core\ClassName;
 use Switon\Core\FilesystemInterface;
@@ -73,7 +72,7 @@ class Validator implements ValidatorInterface
     /**
      * Cached validation message templates by locale.
      *
-     * Structure: ['en' => ['required' => 'Field is required', 'labels' => [...]], ...]
+     * Structure: ['en' => [Required::class => 'Field is required', 'labels' => [...]], ...]
      *
      * @var array<string, array<string, mixed>> Cached templates
      */
@@ -97,18 +96,13 @@ class Validator implements ValidatorInterface
     #[Autowired] protected bool $translateField = true;
 
     /**
-     * Initializes the validator and loads available template files.
-     *
-     * Scans the template directories and builds a map of available locales.
-     * Template files should be named with lowercase locale codes (e.g., en.php, zh-cn.php).
-     *
-     * **Performance:** O(n) where n is number of template files (typically <10)
+     * Index normalized locale filenames now and load their contents on first use.
      */
     public function __construct()
     {
         foreach ($this->getTemplateDirectories() as $dir) {
             foreach ($this->filesystem->glob($dir . '/*.php') as $file) {
-                $locale = strtolower(pathinfo($file, PATHINFO_FILENAME));
+                $locale = $this->normalizeLocale(pathinfo($file, PATHINFO_FILENAME));
                 $this->files[$locale] ??= [];
                 $this->files[$locale][] = $file;
             }
@@ -136,25 +130,7 @@ class Validator implements ValidatorInterface
     }
 
     /**
-     * Resolves the best matching template file for a given locale.
-     *
-     * Uses a fallback strategy:
-     * 1. Try exact locale match (e.g., 'en-US')
-     * 2. Try language part only (e.g., 'en-US' -> 'en')
-     * 3. Fall back to default locale
-     * 4. Return null if no match found
-     *
-     * **Locale Resolution Examples:**
-     * - 'en-US' with 'en-us.php' available -> 'en-us'
-     * - 'en-US' with only 'en.php' available -> 'en'
-     * - 'fr-FR' with no French templates -> 'en' (default)
-     * - 'unknown' with no default -> null
-     *
-     * **Performance:** O(1) hash map lookups
-     *
-     * @param string $locale Requested locale code (e.g., 'en-US', 'zh-CN')
-     *
-     * @return string|null Resolved locale key or null if no match found
+     * Try the full locale, successively shorter prefixes, then the configured fallback.
      */
     protected function resolveLocaleFile(string $locale): ?string
     {
@@ -200,29 +176,10 @@ class Validator implements ValidatorInterface
     }
 
     /**
-     * Gets the validation message template for a constraint.
+     * A backslash selects a template key. Other strings are inline messages.
+     * Missing keys use the selected locale's default template.
      *
-     * Loads and caches templates on first access per locale. Templates are
-     * PHP files that return an array of message templates.
-     *
-     * **Template Structure:**
-     * <code>
-     * return [
-     *     'required' => 'The {field} field is required.',
-     *     'email' => 'The {field} must be a valid email address.',
-     *     'default' => 'The {field} is invalid.'
-     * ];
-     * </code>
-     *
-     * **Performance:**
-     * - First call per locale: O(1) file load + cache
-     * - Subsequent calls: O(1) cached lookup
-     *
-     * @param string $message Constraint FQCN (template key) or custom message template
-     *
-     * @return string Message template string
-     *
-     * @throws RuntimeException When no template file found for locale
+     * @throws LocaleTemplateNotFoundException When no requested or fallback locale is available.
      */
     protected function getTemplate(string $message): string
     {
@@ -234,10 +191,10 @@ class Validator implements ValidatorInterface
 
         $templates = $this->getLocaleData();
 
-        // Return specific template or fallback to default
-        $template = $templates[$message] ?? $templates['default'];
+        // Return specific template, then locale default, then the key itself
+        $template = $templates[$message] ?? $templates['default'] ?? $message;
 
-        return is_string($template) ? $template : $templates['default'];
+        return is_string($template) ? $template : $message;
     }
 
     /**
@@ -439,7 +396,7 @@ class Validator implements ValidatorInterface
     }
 
     /**
-     * Validate selected fields on `$source` (progressive).
+     * Check the constrained fields on `$source`.
      *
      * Unconstrained fields pass through. Constrained fields are checked and may be
      * normalized in place on the returned value. Arrays are copied then overlaid;
@@ -458,7 +415,7 @@ class Validator implements ValidatorInterface
     public function validate(array|object $source, array $constraints): array|object
     {
         $validation = $this->beginValidate($source);
-        $result = is_array($source) ? $source : $source;
+        $result = $source;
 
         foreach ($constraints as $field => $fieldConstraints) {
             $validation->field = $field;
@@ -516,29 +473,10 @@ class Validator implements ValidatorInterface
     }
 
     /**
-     * Begins a manual validation session.
+     * Start a session. Set field and value before each rule chain, then copy back
+     * successful values and call endValidate() once.
      *
-     * Creates a validation context for manual validation flow. Use this when
-     * you need fine-grained control over validation process.
-     *
-     * **Manual Validation Example:**
-     * <code>
-     * $validation = $validator->beginValidate($data);
-     * $validation->field = 'email';
-     * $validation->value = $data['email'];
-     *
-     * if (!$validation->validate(new Email())) {
-     *     // Handle error
-     * }
-     *
-     * $validator->endValidate($validation); // Throws if errors
-     * </code>
-     *
-     * **Performance:** O(1) object creation
-     *
-     * @param array<string, mixed>|object $source Source data (array or object)
-     *
-     * @return Validation Validation context for manual validation
+     * @param array<string, mixed>|object $source
      */
     public function beginValidate(array|object $source): Validation
     {
@@ -546,16 +484,7 @@ class Validator implements ValidatorInterface
     }
 
     /**
-     * Ends a validation session and throws if errors exist.
-     *
-     * Finalizes validation and throws ValidateFailedException if any
-     * validation errors were collected during the session.
-     *
-     * **Performance:** O(1) error check
-     *
-     * @param Validation $validation Validation context to finalize
-     *
-     * @throws ValidateFailedException When validation errors exist
+     * @throws ValidateFailedException If any field in the session failed.
      */
     public function endValidate(Validation $validation): void
     {
@@ -568,41 +497,15 @@ class Validator implements ValidatorInterface
     }
 
     /**
-     * Formats a validation message with placeholders.
+     * Resolve field labels before substituting placeholders. For example,
+     * formatMessage(\Switon\Validating\Attribute\Required::class, ['field' => 'email'])
+     * looks up the localized template. The literal string 'required' stays unchanged.
      *
-     * Replaces placeholders in message template with actual values.
-     * Placeholders use {key} syntax and are replaced with values from
-     * the placeholders array.
-     *
-     * **Placeholder Formatting:**
-     * - String values: Inserted as-is
-     * - Non-string values: JSON-encoded
-     * - Missing placeholders: Left unchanged
-     *
-     * **Example:**
-     * <code>
-     * $message = $validator->formatMessage('required', ['field' => 'email']);
-     * // Result: "The email field is required."
-     *
-     * $message = $validator->formatMessage('between', [
-     *     'field' => 'age',
-     *     'min' => 18,
-     *     'max' => 65
-     * ]);
-     * // Result: "The age must be between 18 and 65."
-     * </code>
-     *
-     * **Performance:** O(n) where n is number of placeholders
-     *
-     * @param string $message Message template name or constraint class
-     * @param array<string, mixed> $placeholders Placeholder values
-     *
-     * @return string Formatted message with placeholders replaced
+     * @param array<string, mixed> $placeholders
      */
     public function formatMessage(string $message, array $placeholders = []): string
     {
         // Get message template for this constraint
-        // Performance: O(1) cached lookup after first load
         $template = $this->getTemplate($message);
 
         /** @var array<string, string> $labels */
@@ -614,7 +517,6 @@ class Validator implements ValidatorInterface
 
         // Build replacement map for strtr()
         // Format: ['{key}' => 'value', ...]
-        // Performance: O(n) where n is number of placeholders
         $replaces = [];
         foreach ($placeholders as $key => $value) {
             $value = $this->resolvePlaceholderValue($key, $value, $labels, $sourceClass);
@@ -625,7 +527,6 @@ class Validator implements ValidatorInterface
         }
 
         // Replace all placeholders in template
-        // Performance: O(m) where m is template length
         return strtr($template, $replaces);
     }
 }
