@@ -28,9 +28,11 @@ use function ucfirst;
  *
  * Road-signs:
  * - validate(): dispatch by scalar/enum target type
- * - validateEnum(): enum-case coercion
+ * - int: signed decimal strings may have leading zeros. Overflow fails validation.
+ * - bool and bit: strict token matching. The latter produces integer 0 or 1.
+ * - Use EnumValue to check membership without replacing the input with a case.
  *
- * @see \Switon\Http\RequestBodyResolver::resolve()
+ * @see \Switon\Binding\InputBinder::bind()
  */
 #[Attribute(Attribute::TARGET_PROPERTY | Attribute::TARGET_PARAMETER)]
 class Type extends AbstractConstraint
@@ -69,7 +71,11 @@ class Type extends AbstractConstraint
             return $this->validateEnum($validation);
         }
 
-        // Build method name: validateInt, validateBool, etc.
+        // Empty input would dispatch back to validate(). The enum helper needs a real enum class.
+        if ($this->type === '' || strcasecmp($this->type, 'enum') === 0) {
+            return false;
+        }
+
         $method = 'validate' . ucfirst($this->type);
 
         if (method_exists($this, $method)) {
@@ -197,7 +203,7 @@ class Type extends AbstractConstraint
         elseif (is_string($validation->value)) {
             // Validate numeric format and convert
             if (filter_var($validation->value, FILTER_VALIDATE_FLOAT) !== false
-                && preg_match('#^[+\-]?[\d.]+$#', $validation->value) === 1
+                && preg_match('#^[+\-]?[\d.]+$#D', $validation->value) === 1
             ) {
                 $validation->value = (float)$validation->value;
             } else {
@@ -214,33 +220,28 @@ class Type extends AbstractConstraint
     /**
      * Validate/convert to integer.
      *
-     * Accepts integers, booleans, and numeric strings.
-     *
-     * @param Validation $validation Validation context
-     *
-     * @return bool True if valid/converted, false otherwise
+     * Allow signs and leading zeros, but reject values outside PHP's integer range.
      */
     protected function validateInt(Validation $validation): bool
     {
-        // Already an integer
-        if (is_int($validation->value)) {
+        $value = $validation->value;
+        if (is_int($value) || is_bool($value)) {
+            $validation->value = (int)$value;
             return true;
-        } // Convert boolean to int (true -> 1, false -> 0)
-        elseif (is_bool($validation->value)) {
-            $validation->value = (int)$validation->value;
-        } // Try to convert string to int
-        elseif (is_string($validation->value)) {
-            // Validate integer format (no decimals) and convert
-            if (preg_match('#^[+\-]?\d+$#', $validation->value) === 1) {
-                $validation->value = (int)$validation->value;
-            } else {
-                return false;
-            }
-        } // Invalid type for int conversion
-        else {
+        }
+        if (!is_string($value) || preg_match('/^[+-]?\d+$/D', $value) !== 1) {
             return false;
         }
 
+        // A direct cast silently clamps overflowing input to PHP_INT_MIN or PHP_INT_MAX.
+        $digits = ltrim($value, '+-0');
+        $canonical = $digits === '' ? '0' : ($value[0] === '-' ? '-' : '') . $digits;
+        $integer = filter_var($canonical, FILTER_VALIDATE_INT);
+        if ($integer === false) {
+            return false;
+        }
+
+        $validation->value = $integer;
         return true;
     }
 
