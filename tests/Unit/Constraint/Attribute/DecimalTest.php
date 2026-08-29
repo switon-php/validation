@@ -16,6 +16,41 @@ use Switon\Validating\Tests\TestCase;
 #[\PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations]
 class DecimalTest extends TestCase
 {
+    public function testDecimalRejectsInvalidPrecisionAndScaleConfiguration(): void
+    {
+        $this->expectException(\InvalidArgumentException::class);
+        new Decimal(1, 2);
+    }
+
+    public function testDecimalRejectsNegativePrecisionConfiguration(): void
+    {
+        $this->expectException(\InvalidArgumentException::class);
+        new Decimal(-1, 0);
+    }
+
+    public function testDecimalRejectsNegativeScaleConfiguration(): void
+    {
+        $this->expectException(\InvalidArgumentException::class);
+        new Decimal(1, -1);
+    }
+
+    public function testScaleReservesIntegerCapacityEvenWithoutAFraction(): void
+    {
+        $rule = new Decimal(5, 2);
+        $session = $this->validator->beginValidate([]);
+        foreach (['999.99', '-999', '+000123.4', '.25', '0'] as $value) {
+            $session->value = $value;
+            $this->assertTrue($rule->validate($session), $value);
+            $this->assertSame($value, $session->value);
+        }
+        foreach (['1000', '12345', '1000.0', '0.001', '1e6', '1E-2'] as $value) {
+            $session->value = $value;
+            $this->assertFalse($rule->validate($session), $value);
+        }
+        $session->value = '0.01';
+        $this->assertTrue((new Decimal(2, 2))->validate($session));
+    }
+
     /**
      * Test Decimal passes with valid decimal within limits.
      */
