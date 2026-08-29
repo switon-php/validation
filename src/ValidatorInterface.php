@@ -46,14 +46,12 @@ use Switon\Core\Attribute\AiEntry;
 interface ValidatorInterface
 {
     /**
-     * Check every field in the constraint map. A missing field starts as null.
+     * Stop at the first failed rule per field and collect errors across fields.
+     * Unconstrained fields pass through unchanged.
      *
-     * Unconstrained fields are returned unchanged. Constrained fields are checked
-     * (and may be normalized). Array sources yield arrays; object sources are updated
-     * in place and returned as the same instance. Successful writes remain if another field fails.
-     *
-     * Missing constrained fields are not injected unless a constraint sets a value
-     * (e.g. {@see \Switon\Validating\Attribute\Defaults}).
+     * Read normalized array values from the return value. Objects are updated in place,
+     * so successful field updates survive a later validation failure.
+     * An absent key starts as null and is added only if a rule supplies a non-null value.
      *
      * @param array<string, mixed>|object $source Source data
      * @param array<string, ConstraintInterface|list<ConstraintInterface>> $constraints Field constraints
@@ -65,25 +63,17 @@ interface ValidatorInterface
     public function validate(array|object $source, array $constraints): array|object;
 
     /**
-     * Begin a validation session.
+     * Start a manual validation session for binding or persistence.
+     * Call `endValidate()` after all fields to raise collected errors.
      *
-     * Intended for framework-internal use (for example request-body binding and entity persistence).
-     * Application code should prefer `validate()`.
-     * Callers MUST pair this with `endValidate()` so collected errors are finalized.
-     *
-     * @param array<string, mixed>|object $source Source data
-     *
-     * @return Validation Validation object for manual validation
+     * @param array<string, mixed>|object $source
      */
     public function beginValidate(array|object $source): Validation;
 
     /**
-     * End a validation session.
+     * Finish a manual validation session.
      *
-     * Intended for framework-internal use. Call after `beginValidate()` to finalize
-     * validation and throw if the session collected errors.
-     *
-     * @param Validation $validation Validation object
+     * @throws \Switon\Validating\Exception\ValidateFailedException If any field failed.
      */
     public function endValidate(Validation $validation): void;
 
