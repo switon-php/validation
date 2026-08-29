@@ -7,7 +7,7 @@ namespace Switon\Validating;
 use Switon\Core\Attribute\AiEntry;
 
 /**
- * Defines the validation contract for values and field sets.
+ * Form validation, value normalization and field-level errors.
  *
  * Use when application or framework code must validate field sets or open manual validation sessions.
  *
