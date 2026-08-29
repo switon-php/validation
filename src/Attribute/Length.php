@@ -13,7 +13,7 @@ use function mb_strlen;
 /**
  * Validation constraint attribute for string length rules.
  *
- * Use when a field must satisfy exact, minimum, or range-based character length limits.
+ * Use when a field must satisfy an exact length or an inclusive range. Use MinLength for a lower bound alone.
  *
  * @see \Switon\Validating\AbstractConstraint
  * @see \Switon\Validating\Validation
@@ -34,6 +34,12 @@ class Length extends AbstractConstraint
         parent::__construct(message: $message);
     }
 
+    /** Exact lengths have no upper-bound placeholder to interpolate. */
+    public function getMessage(): string
+    {
+        return $this->max === null && $this->message === null ? static::class . '::exact' : parent::getMessage();
+    }
+
     /**
      * Validate string length.
      *
@@ -48,15 +54,13 @@ class Length extends AbstractConstraint
      */
     public function validate(Validation $validation): bool
     {
+        if (!is_string($validation->value)) {
+            return false;
+        }
+
         // Use multibyte-safe character counting
         $length = mb_strlen($validation->value);
 
-        // If max is null, validate exact length
-        if ($this->max === null) {
-            return $length === $this->min;
-        } // Otherwise, validate range (inclusive)
-        else {
-            return $length >= $this->min && $length <= $this->max;
-        }
+        return $length >= $this->min && $length <= ($this->max ?? $this->min);
     }
 }

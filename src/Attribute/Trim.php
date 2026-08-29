@@ -36,19 +36,21 @@ class Trim extends AbstractConstraint
     /**
      * Trim characters from the value.
      *
-     * This constraint always returns true (never fails) as it's a sanitizer.
      * Modifies $validation->value with the trimmed result.
      *
      * @param Validation $validation Validation context
      *
-     * @return bool Always returns true
+     * @return bool False for non-string input
      */
     public function validate(Validation $validation): bool
     {
+        if (!is_string($validation->value)) {
+            return false;
+        }
+
         // Trim specified characters from both ends
         $validation->value = trim($validation->value, $this->characters);
 
-        // Always passes validation (this is a sanitizer, not a validator)
         return true;
     }
 }

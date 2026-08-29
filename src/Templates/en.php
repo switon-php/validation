@@ -18,7 +18,8 @@ return [
     'Switon\Validating\Attribute\Min' => 'The {field} must be not less than {min}.',
     'Switon\Validating\Attribute\Max' => 'The {field} must be not greater than {max}.',
     'Switon\Validating\Attribute\MinLength' => 'The {field} must be at least {min} characters.',
-    'Switon\Validating\Attribute\MaxLength' => 'The {field} must be shorter than {max} characters.',
+    'Switon\Validating\Attribute\MaxLength' => 'The {field} must be at most {max} characters.',
+    'Switon\Validating\Attribute\Length::exact' => 'The {field} must be exactly {min} characters long.',
     'Switon\Validating\Attribute\Length' => 'The {field} must be between {min} and {max} characters.',
     'Switon\Validating\Attribute\Alpha' => 'The {field} may only contain letters.',
     'Switon\Validating\Attribute\Digit' => 'The {field} must be digits.',
@@ -40,6 +41,8 @@ return [
     'Switon\Validating\Attribute\EqualTo' => 'The {field} must be equal to {otherField}.',
     'Switon\Validating\Attribute\Lowercase' => 'The {field} must be lowercase.',
     'Switon\Validating\Attribute\Uppercase' => 'The {field} must be uppercase.',
+    'Switon\Validating\Attribute\Trim' => 'The {field} must be text.',
+    'Switon\Validating\Attribute\EnumValue' => 'The {field} must be a valid enum value.',
     'Switon\Orm\Attribute\Unique' => 'The {entity} already exists with the same {fields}.',
     'Switon\Orm\Attribute\Immutable' => 'The {field} can not be modified.',
 ];

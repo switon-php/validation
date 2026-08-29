@@ -38,10 +38,14 @@ class Lowercase extends AbstractConstraint
      *
      * @param Validation $validation Validation context
      *
-     * @return bool True if sanitizing or value is lowercase, false if validating and not lowercase
+     * @return bool True for a string that was sanitized or already satisfies lowercase, false for non-strings or failed checks
      */
     public function validate(Validation $validation): bool
     {
+        if (!is_string($validation->value)) {
+            return false;
+        }
+
         if ($this->sanitize) {
             // Sanitize mode: convert to lowercase and always pass
             $validation->value = strtolower($validation->value);

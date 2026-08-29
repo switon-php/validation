@@ -19,6 +19,7 @@ return [
     'Switon\Validating\Attribute\Max' => '{field} 不能大于 {max}',
     'Switon\Validating\Attribute\MinLength' => '{field} 最少 {min} 个字符',
     'Switon\Validating\Attribute\MaxLength' => '{field} 最多 {max} 个字符',
+    'Switon\Validating\Attribute\Length::exact' => '{field} 长度必须为 {min} 个字符',
     'Switon\Validating\Attribute\Length' => '{field} 长度有效范围为: {min} ~ {max} 个字符',
     'Switon\Validating\Attribute\Alpha' => '{field} 只能包含字母',
     'Switon\Validating\Attribute\Digit' => '{field} 只能包含数字',
@@ -40,6 +41,8 @@ return [
     'Switon\Validating\Attribute\EqualTo' => '{field} 必须与 {otherField} 相同',
     'Switon\Validating\Attribute\Lowercase' => '{field} 必须是小写',
     'Switon\Validating\Attribute\Uppercase' => '{field} 必须是大写',
+    'Switon\Validating\Attribute\Trim' => '{field} 必须是文本',
+    'Switon\Validating\Attribute\EnumValue' => '{field} 不是有效的枚举值',
     'Switon\Orm\Attribute\Unique' => '{entity} 已存在相同的 {fields}，请勿重复创建',
     'Switon\Orm\Attribute\Immutable' => '不能修改 {field} 字段的值',
 ];

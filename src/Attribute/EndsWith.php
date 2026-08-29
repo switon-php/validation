@@ -43,6 +43,10 @@ class EndsWith extends AbstractConstraint
      */
     public function validate(Validation $validation): bool
     {
+        if (!is_string($validation->value)) {
+            return false;
+        }
+
         // Single suffix check
         if (is_string($this->needles)) {
             return str_ends_with($validation->value, $this->needles);

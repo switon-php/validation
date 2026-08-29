@@ -38,10 +38,14 @@ class Uppercase extends AbstractConstraint
      *
      * @param Validation $validation Validation context
      *
-     * @return bool True if sanitizing or value is uppercase, false if validating and not uppercase
+     * @return bool True for a string that was sanitized or already satisfies uppercase, false for non-strings or failed checks
      */
     public function validate(Validation $validation): bool
     {
+        if (!is_string($validation->value)) {
+            return false;
+        }
+
         if ($this->sanitize) {
             // Sanitize mode: convert to uppercase and always pass
             $validation->value = strtoupper($validation->value);

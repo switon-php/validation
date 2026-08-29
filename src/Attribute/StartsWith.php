@@ -43,6 +43,10 @@ class StartsWith extends AbstractConstraint
      */
     public function validate(Validation $validation): bool
     {
+        if (!is_string($validation->value)) {
+            return false;
+        }
+
         // Single prefix check
         if (is_string($this->needles)) {
             return str_starts_with($validation->value, $this->needles);
