@@ -18,8 +18,8 @@ use Switon\Core\Attribute\AiEntry;
  *
  * Road-signs:
  * - built-in validation rules: Switon\Validating\Attribute
- * - typed input binding: InputBinder
- * - entity save validation: AbstractEntityManager
+ * - typed input: InputBinderInterface (switon/binding)
+ * - entity validation: AbstractEntityManager (switon/orm)
  * - custom rules: ConstraintInterface
  * - field errors: ValidateFailedException::getErrors()
  *
@@ -39,7 +39,7 @@ use Switon\Core\Attribute\AiEntry;
  * @see \Switon\Validating\Attribute\ArrayOf Array element typing for typed-input binding
  * @see \Switon\Validating\Exception\ValidateFailedException
  * @see \Switon\Validating\Exception\ValidateFailedException::raiseForValidationFailed()
- * @see \Switon\Binding\InputBinder::bind() Main consumer: typed-input population + attribute-driven validation
+ * @see \Switon\Binding\InputBinderInterface::bind()
  * @see \Switon\Orm\AbstractEntityManager Entity save validation
  */
 #[AiEntry('validation', 'validator', 'rules', 'constraints')]

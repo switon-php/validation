@@ -15,6 +15,7 @@ use function in_array;
  *
  * Use when a field value must be one of the predefined allowed options.
  *
+ * @see \Switon\Dict\Attribute\DictValue Dictionary-backed options for scalar properties (switon/dict)
  * @see \Switon\Validating\AbstractConstraint
  * @see \Switon\Validating\Validation
  * @see \Switon\Validating\Validation::validate()

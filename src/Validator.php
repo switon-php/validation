@@ -27,6 +27,7 @@ use function strtr;
  *
  * Use when requests, typed inputs, or entities need field-level validation with consistent error formatting.
  *
+ * @see \Switon\Core\TranslatorInterface Localized field labels (switon/i18n)
  * @see \Switon\Validating\ValidatorInterface
  * @see \Switon\Validating\Validation
  * @see \Switon\Validating\ConstraintInterface
