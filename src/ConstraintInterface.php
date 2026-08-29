@@ -11,7 +11,8 @@ namespace Switon\Validating;
  * <code>Validation</code> context.
  *
  * Road-signs:
- * - validate(): constraint execution hook
+ * - Read and normalize $validation->value for the next rule on this field.
+ * - Return false for the default message or return $validation->addError(...) for a specific one.
  * - getMessage(): default template key or inline message
  *
  * @see \Switon\Validating\AbstractConstraint
@@ -20,7 +21,7 @@ namespace Switon\Validating;
  * @see \Switon\Validating\Validator
  * @see \Switon\Validating\Attribute\ArrayOf Array element typing for typed-input binding
  * @see \Switon\Validating\Exception\ConstraintViolationException
- * @see \Switon\Http\RequestBodyResolver::resolve() Reads constraint attributes from typed-input properties and calls validate()
+ * @see \Switon\Binding\InputBinder::bind() Reads constraint attributes from typed-input properties and calls validate()
  */
 interface ConstraintInterface
 {

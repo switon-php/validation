@@ -42,6 +42,6 @@ class Range extends AbstractConstraint
     public function validate(Validation $validation): bool
     {
         // Check if value is within range (inclusive on both ends)
-        return $validation->value >= $this->min && $validation->value <= $this->max;
+        return is_numeric($validation->value) && $validation->value >= $this->min && $validation->value <= $this->max;
     }
 }

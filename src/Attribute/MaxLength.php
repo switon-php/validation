@@ -42,6 +42,6 @@ class MaxLength extends AbstractConstraint
      */
     public function validate(Validation $validation): bool
     {
-        return mb_strlen($validation->value) <= $this->max;
+        return is_string($validation->value) && mb_strlen($validation->value) <= $this->max;
     }
 }

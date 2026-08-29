@@ -30,6 +30,6 @@ class Url extends AbstractConstraint
     public function validate(Validation $validation): bool
     {
         // Validate URL format using PHP's built-in filter
-        return filter_var($validation->value, FILTER_VALIDATE_URL) !== false;
+        return is_string($validation->value) && filter_var($validation->value, FILTER_VALIDATE_URL) !== false;
     }
 }

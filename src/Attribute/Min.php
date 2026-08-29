@@ -40,6 +40,6 @@ class Min extends AbstractConstraint
      */
     public function validate(Validation $validation): bool
     {
-        return $validation->value >= $this->min;
+        return is_numeric($validation->value) && $validation->value >= $this->min;
     }
 }

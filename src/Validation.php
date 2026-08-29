@@ -14,8 +14,8 @@ use function is_object;
  *
  * Road-signs:
  * - validate(): run one constraint against the current field/value
- * - addError(): record one formatted field error (always returns false)
- * - getErrors(): finalize aggregated failures
+ * - addError(): record a formatted error and return false from a custom rule
+ * - getErrors(): inspect the field map. endValidate() throws when it is nonempty.
  *
  * @see \Switon\Validating\ValidatorInterface
  * @see \Switon\Validating\ValidatorInterface::beginValidate()
@@ -24,7 +24,7 @@ use function is_object;
  * @see \Switon\Validating\ConstraintInterface
  * @see \Switon\Validating\ConstraintInterface::validate()
  * @see \Switon\Validating\Attribute\ArrayOf Array element typing for typed-input binding
- * @see \Switon\Http\RequestBodyResolver::resolve() Attribute-driven validation session (typed-input properties)
+ * @see \Switon\Binding\InputBinder::bind() Attribute-driven validation session (typed-input properties)
  */
 class Validation
 {

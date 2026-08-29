@@ -37,11 +37,11 @@ class Email extends AbstractConstraint
     public function validate(Validation $validation): bool
     {
         // Validate email format using PHP's built-in filter
-        if (filter_var($validation->value, FILTER_VALIDATE_EMAIL) === false) {
+        if (!is_string($validation->value) || filter_var($validation->value, FILTER_VALIDATE_EMAIL) === false) {
             return false;
         }
 
-        // Normalize email to lowercase (email addresses are case-insensitive)
+        // This rule normalizes the entire address, including the local part.
         $validation->value = strtolower($validation->value);
 
         return true;

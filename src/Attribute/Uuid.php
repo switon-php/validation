@@ -32,6 +32,6 @@ class Uuid extends AbstractConstraint
     public function validate(Validation $validation): bool
     {
         // Pattern: xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx (case-insensitive)
-        return preg_match('#^[\da-f]{8}(-[\da-f]{4}){3}-[\da-f]{12}$#i', $validation->value) === 1;
+        return is_string($validation->value) && preg_match('#^[\da-f]{8}(-[\da-f]{4}){3}-[\da-f]{12}$#iD', $validation->value) === 1;
     }
 }

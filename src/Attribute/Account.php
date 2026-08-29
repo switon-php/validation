@@ -30,6 +30,6 @@ class Account extends AbstractConstraint
     public function validate(Validation $validation): bool
     {
         // Pattern: starts with lowercase letter, followed by 2+ lowercase/digits/underscores
-        return preg_match('#^[a-z][a-z\d_]{2,}$#', $validation->value) === 1;
+        return is_string($validation->value) && preg_match('#^[a-z][a-z\d_]{2,}$#D', $validation->value) === 1;
     }
 }

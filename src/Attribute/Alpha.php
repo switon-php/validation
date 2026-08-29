@@ -30,6 +30,6 @@ class Alpha extends AbstractConstraint
     public function validate(Validation $validation): bool
     {
         // Pattern: one or more letters only (no digits or special chars)
-        return preg_match('#^[a-zA-Z]+$#', $validation->value) === 1;
+        return is_string($validation->value) && preg_match('#^[a-zA-Z]+$#D', $validation->value) === 1;
     }
 }

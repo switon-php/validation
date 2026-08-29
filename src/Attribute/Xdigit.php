@@ -30,6 +30,6 @@ class Xdigit extends AbstractConstraint
     public function validate(Validation $validation): bool
     {
         // Pattern: one or more hexadecimal digits (0-9, a-f, A-F)
-        return preg_match('#^[\da-fA-F]+$#', $validation->value) === 1;
+        return is_string($validation->value) && preg_match('#^[\da-fA-F]+$#D', $validation->value) === 1;
     }
 }

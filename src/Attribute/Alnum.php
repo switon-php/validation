@@ -30,6 +30,6 @@ class Alnum extends AbstractConstraint
     public function validate(Validation $validation): bool
     {
         // Pattern: one or more letters or digits only
-        return preg_match('#^[a-zA-Z\d]+$#', $validation->value) === 1;
+        return is_string($validation->value) && preg_match('#^[a-zA-Z\d]+$#D', $validation->value) === 1;
     }
 }

@@ -30,6 +30,6 @@ class Digit extends AbstractConstraint
     public function validate(Validation $validation): bool
     {
         // Pattern: one or more digits only
-        return preg_match('#^\d+$#', $validation->value) === 1;
+        return is_string($validation->value) && preg_match('#^\d+$#D', $validation->value) === 1;
     }
 }

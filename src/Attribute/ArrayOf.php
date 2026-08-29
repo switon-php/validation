@@ -9,10 +9,9 @@ use Attribute;
 /**
  * Declares array element type metadata for one property.
  *
- * Commonly used by typed-input binders and runtime validators for nested arrays.
+ * InputBinder checks item counts and binds each element. Do not pass ArrayOf to ValidatorInterface::validate().
  *
  * @see \Switon\Binding\InputBinder
- * @see \Switon\Http\RequestBodyResolver
  */
 #[Attribute(Attribute::TARGET_PROPERTY)]
 class ArrayOf

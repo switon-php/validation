@@ -43,6 +43,6 @@ class Regex extends AbstractConstraint
     public function validate(Validation $validation): bool
     {
         // Match value against the provided regex pattern
-        return preg_match($this->pattern, $validation->value) === 1;
+        return is_string($validation->value) && preg_match($this->pattern, $validation->value) === 1;
     }
 }

@@ -30,6 +30,6 @@ class Ip extends AbstractConstraint
     public function validate(Validation $validation): bool
     {
         // Validate IP address using PHP's built-in filter (supports IPv4 and IPv6)
-        return filter_var($validation->value, FILTER_VALIDATE_IP) !== false;
+        return is_string($validation->value) && filter_var($validation->value, FILTER_VALIDATE_IP) !== false;
     }
 }

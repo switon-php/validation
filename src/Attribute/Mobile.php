@@ -30,6 +30,6 @@ class Mobile extends AbstractConstraint
     public function validate(Validation $validation): bool
     {
         // Pattern: starts with 1[3-9], followed by 9 digits (total 11 digits)
-        return preg_match('#^1[3-9]\d{9}$#', $validation->value) === 1;
+        return is_string($validation->value) && preg_match('#^1[3-9]\d{9}$#D', $validation->value) === 1;
     }
 }

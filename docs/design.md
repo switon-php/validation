@@ -1,59 +1,36 @@
 # Design Rationale {#design-rationale}
 
-`switon/validation` keeps validation close to the field contract: one shared validator, small constraints, and clear
-message shaping.
-
-## See also {#see-also}
-
-- [Validation Package](README.md) — usage, configuration, and the public contract
-- [FAQ](faq.md#validation-faq) — short answers for setup and common mistakes
-
----
-
 ## Core Problem {#core-problem}
 
-Validation drifts fast when every input source invents its own rules and message style.
-
-- one path trims first, another validates raw text
-- one path returns normalized values, another does not
-- one path uses raw field names, another uses local labels
-- source selection gets mixed into field rules
-
-The package standardizes the field boundary first.
+A form can submit `'18'` while an entity already holds `18`. A strict membership check distinguishes those values. If conversion happens elsewhere, a reader cannot tell which value a rule will see.
 
 ## Why One Validator {#why-one-validator}
 
-Manual checks and framework entrypoints use the same `ValidatorInterface`.
-
-That keeps semantics stable across service code, typed input binding, and other call sites. The trade-off is that
-validation stays focused on field rules instead of becoming a broader input planner.
+The validator owns the error map and formatting. Binding chooses which input to collect. ORM chooses which entity fields changed. Both can use a `Validation` session without copying every field into a new payload.
 
 ## Why Constraints Can Normalize {#constraints-normalize}
 
-Rules like `Trim`, `Defaults`, `Type`, `Email`, `Date`, `Lowercase`, and `Uppercase` can change the current value.
+A chain such as `[new Type('int'), new In([18, 21])]` declares exactly when conversion happens. Reversing the rules rejects `'18'` before conversion. The first failure stops that field so later rules never work on a value an earlier rule rejected. Other fields continue, giving the caller a single set of corrections.
 
-That makes normalization part of the rule contract instead of a separate pre-pass. The trade-off is that order matters.
+## Who chooses the default? {#trusted-defaults}
+
+A PHP property default expresses an application decision. A rule describes what the application accepts from callers. [Binding](https://github.com/switon-php/binding/blob/main/docs/README.md#trusted-defaults) can therefore keep a default of zero even when `#[Range(1, 100)]` excludes a submitted zero.
+
+In a direct `validate()` call, `[new Defaults(0), new Range(1, 100)]` has a different meaning. The first rule supplies zero and the second checks it. A missing value fails this chain. Choose a default inside the range when the replacement must satisfy the same rules as submitted data.
 
 ## Why Message Keys Use Real Symbols {#keys-real-symbols}
 
-`AbstractConstraint` falls back to `static::class` for the message key.
-
-That keeps locale lookup aligned with the actual code symbol and avoids a second alias registry. Literal message strings
-still work when you want a one-off sentence.
+The default key is the constraint class name. Two libraries can both supply a rule named `Status` without sharing a message key. An inline template can override one use without changing the catalog.
 
 ## Why Labels Stay Separate From Error Keys {#separate-error-keys}
 
-Human-facing text and machine-facing field keys are not the same thing.
-
-Validation resolves labels through constraint labels, template labels, and i18n keys, but it keeps the original field
-path in the error map. That gives readable messages without losing stable keys for callers.
+A UI can always associate the key `email` with the same input even when the message displays a translated label. A related field such as `otherField` goes through the same label lookup.
 
 ## Deliberate Boundary {#deliberate-boundary}
 
-Validation does not choose where input comes from.
+Validation preserves unconstrained fields. This lets one component check its part of a shared payload. A caller preparing a database update must choose which keys to persist. An object is updated progressively, so validate an array first if a failed check must leave the original object untouched.
 
-- `switon/http` owns body, query, and merged input selection
-- `validation` owns field rules, normalized values, and error text
-- typed input binding is a consumer, not the owner
+## See also {#see-also}
 
-That split keeps the package small and easier to reuse outside HTTP.
+- [Rule order and presence](README.md#rules)
+- [Partial updates](faq.md#optional-typed)

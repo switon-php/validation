@@ -40,6 +40,6 @@ class Max extends AbstractConstraint
      */
     public function validate(Validation $validation): bool
     {
-        return $validation->value <= $this->max;
+        return is_numeric($validation->value) && $validation->value <= $this->max;
     }
 }

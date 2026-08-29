@@ -13,7 +13,7 @@ use Switon\Validating\Validation;
  *
  * Use when a field must be present and not null in the validation input.
  *
- * @see \Switon\Http\RequestBodyResolver::resolve()
+ * @see \Switon\Binding\InputBinder::bind()
  */
 #[Attribute(Attribute::TARGET_PROPERTY | Attribute::TARGET_PARAMETER)]
 class Required extends AbstractConstraint

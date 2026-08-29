@@ -11,7 +11,9 @@ use Switon\Validating\Validation;
 /**
  * Validation constraint attribute for default-value fallback.
  *
- * Use when null or empty-string input should be replaced with a predefined default value.
+ * Replace null or an empty string at this point in the rule chain. Subsequent
+ * constraints still check the replacement. A PHP property default selected by
+ * {@see \Switon\Binding\InputBinderInterface::bind()} skips the chain entirely.
  *
  * @see \Switon\Validating\AbstractConstraint
  * @see \Switon\Validating\Validation
