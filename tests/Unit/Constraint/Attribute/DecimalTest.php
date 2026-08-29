@@ -7,6 +7,7 @@ namespace Switon\Validating\Tests\Unit\Constraint\Attribute;
 use Switon\Validating\Attribute\Decimal;
 use Switon\Validating\Exception\ValidateFailedException;
 use Switon\Validating\Tests\TestCase;
+use InvalidArgumentException;
 
 /**
  * Test cases for Decimal constraint.
@@ -18,19 +19,19 @@ class DecimalTest extends TestCase
 {
     public function testDecimalRejectsInvalidPrecisionAndScaleConfiguration(): void
     {
-        $this->expectException(\InvalidArgumentException::class);
+        $this->expectException(InvalidArgumentException::class);
         new Decimal(1, 2);
     }
 
     public function testDecimalRejectsNegativePrecisionConfiguration(): void
     {
-        $this->expectException(\InvalidArgumentException::class);
+        $this->expectException(InvalidArgumentException::class);
         new Decimal(-1, 0);
     }
 
     public function testDecimalRejectsNegativeScaleConfiguration(): void
     {
-        $this->expectException(\InvalidArgumentException::class);
+        $this->expectException(InvalidArgumentException::class);
         new Decimal(1, -1);
     }
 
